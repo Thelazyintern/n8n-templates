@@ -16,8 +16,8 @@
 | # | Workflow | What it does | Video |
 |---|----------|--------------|-------|
 | 01 | [Invoice autopilot](workflows/01-invoice-autopilot) | Finds late invoices and sends reminders every morning, friendly then firmer | *coming soon* |
-| 02 | Client onboarding | New client signs → folder, welcome email and kickoff call, done | *coming soon* |
-| 03 | Inbox triage | Sorts, labels and drafts replies to your email with AI | *coming soon* |
+| 02 | [Client onboarding](workflows/02-client-onboarding) | New client fills a form → folder, CRM row and welcome email, done | *coming soon* |
+| 03 | [Inbox triage](workflows/03-inbox-triage) | Sorts and labels your email with AI, drafts client replies, pings you only when urgent | *coming soon* |
 
 New workflows land here with every video. Click **Watch → Custom → Releases** (top right) to get notified.
 
