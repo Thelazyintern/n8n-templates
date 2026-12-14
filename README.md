@@ -15,7 +15,7 @@
 
 | # | Workflow | What it does | Video |
 |---|----------|--------------|-------|
-| 01 | Invoice autopilot | Creates, sends and chases invoices so you don't have to | *coming soon* |
+| 01 | [Invoice autopilot](workflows/01-invoice-autopilot) | Finds late invoices and sends reminders every morning, friendly then firmer | *coming soon* |
 | 02 | Client onboarding | New client signs → folder, welcome email and kickoff call, done | *coming soon* |
 | 03 | Inbox triage | Sorts, labels and drafts replies to your email with AI | *coming soon* |
 
