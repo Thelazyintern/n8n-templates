@@ -1,0 +1,7 @@
+Client,Email,Invoice,Amount,Due date,Status,Reminders sent,Last reminder
+Acme Studio,jane@example.com,INV-001,800,2026-12-11,Unpaid,0,
+Blue Fox Media,tom@example.com,INV-002,1200,2026-12-02,Unpaid,1,2026-12-05
+Nordic Coffee,lisa@example.com,INV-003,450,2026-11-14,Unpaid,2,2026-12-04
+Pixel & Co,mark@example.com,INV-004,650,2026-11-24,Paid,1,2026-12-01
+Green Leaf,anna@example.com,INV-005,300,2026-12-24,Unpaid,0,
+Atlas Consulting,sam@example.com,INV-006,1500,2027-01-08,Unpaid,0,
