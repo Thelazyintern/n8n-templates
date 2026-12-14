@@ -1,0 +1,3 @@
+# never commit real exports
+*.raw.json
+.env
