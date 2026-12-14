@@ -1,0 +1,389 @@
+{
+  "name": "Invoice autopilot — The Lazy Intern",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "86448c50-c228-4b2c-b111-1d91a19f4f17",
+      "name": "Every weekday at 9am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0fe263f2-7aa4-45a2-bd45-85874efbf8e3",
+              "name": "senderName",
+              "value": "Your Name",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "78e82838-61e1-468e-b7aa-077748845cea",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "notes": "Change senderName to the name that signs your reminders."
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Invoices"
+        },
+        "options": {}
+      },
+      "id": "1674dd77-dc41-421d-be38-f51c21bd85a7",
+      "name": "Get invoices",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "notes": "Paste the URL of your copy of the Invoices sheet.",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "b684f67d-0094-47b3-a18f-01ee36825b24",
+              "leftValue": "={{ $json.Status }}",
+              "rightValue": "Unpaid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "id": "fde730ce-fc89-4f68-a335-5354ae9638af",
+      "name": "Only unpaid",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keeps only invoices that need a reminder today and picks the tone.\n// Due date / Last reminder must be YYYY-MM-DD (or a Google Sheets date number).\nconst DAY = 24 * 60 * 60 * 1000;\nconst MIN_DAYS_BETWEEN_REMINDERS = 7;\n\nfunction parseDate(v) {\n  if (v === undefined || v === null || v === '') return null;\n  if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + v * DAY); // Sheets serial\n  const m = String(v).trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (!m) return null;\n  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));\n}\n\nconst now = new Date();\nconst today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));\nconst out = [];\n\nfor (const item of $input.all()) {\n  const row = item.json;\n  const due = parseDate(row['Due date']);\n  if (!due) continue;                                   // unreadable date: skip, never guess\n  const daysOverdue = Math.round((today - due) / DAY);\n  if (daysOverdue <= 0) continue;                       // not late yet\n  const last = parseDate(row['Last reminder']);\n  if (last && (today - last) / DAY < MIN_DAYS_BETWEEN_REMINDERS) continue;\n\n  const tone = daysOverdue <= 7 ? 'friendly' : daysOverdue <= 21 ? 'firm' : 'final notice';\n  out.push({\n    json: {\n      ...row,\n      daysOverdue,\n      tone,\n      remindersSent: (parseInt(row['Reminders sent'], 10) || 0) + 1,\n      today: today.toISOString().slice(0, 10),\n    },\n    pairedItem: item.pairedItem,\n  });\n}\n\nreturn out;\n"
+      },
+      "id": "445f74ef-7536-4221-af9c-4f6bd1ca111f",
+      "name": "Compute tone",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "notes": "Keeps invoices that are overdue and were not reminded in the last 7 days. Picks friendly / firm / final notice."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a short payment reminder email for an unpaid invoice.\n\nClient: {{ $json.Client }}\nInvoice number: {{ $json.Invoice }}\nAmount: {{ $json.Amount }}\nDue date: {{ $json['Due date'] }}\nDays overdue: {{ $json.daysOverdue }}\nReminders already sent: {{ $json.remindersSent - 1 }}\nTone: {{ $json.tone }}\n\nRules:\n- Tone guide: friendly = warm, assume they forgot. firm = polite but direct, ask for a payment date. final notice = formal, state this is the final reminder before further steps, no threats.\n- 60 to 110 words. Plain text, no subject line, no placeholders, no markdown.\n- Mention the invoice number, the amount and the due date.\n- End with one clear next step (pay today, or reply with a payment date).\n- Sign off with: {{ $('Settings').item.json.senderName }}"
+      },
+      "id": "91113602-eb89-46fc-b9b7-668c9a5eda65",
+      "name": "Write reminder",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "e7dcbf97-ee9a-4391-9f0f-24f8904a1074",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "sendTo": "={{ $('Compute tone').item.json.Email }}",
+        "subject": "={{ $('Compute tone').item.json.tone === 'final notice' ? 'Final notice' : 'Reminder' }}: invoice {{ $('Compute tone').item.json.Invoice }} ({{ $('Compute tone').item.json.Amount }})",
+        "emailType": "text",
+        "message": "={{ $json.text.trim() }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ea5aefd6-983f-4812-aaae-8f0ff5000142",
+      "name": "Send reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1400,
+        0
+      ],
+      "notes": "Nervous about auto-sending? Change Operation to 'Create a draft' (Resource: Draft) and check before sending."
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "",
+          "cachedResultName": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice": "={{ $('Compute tone').item.json.Invoice }}",
+            "Reminders sent": "={{ $('Compute tone').item.json.remindersSent }}",
+            "Last reminder": "={{ $('Compute tone').item.json.today }}"
+          },
+          "matchingColumns": [
+            "Invoice"
+          ],
+          "schema": [
+            {
+              "id": "Invoice",
+              "displayName": "Invoice",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reminders sent",
+              "displayName": "Reminders sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last reminder",
+              "displayName": "Last reminder",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0412d194-17eb-4025-964c-5e530968a30b",
+      "name": "Log reminder",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Telegram message: how many reminders went out and what is still overdue.\nconst DAY = 24 * 60 * 60 * 1000;\nfunction parseDate(v) {\n  if (v === undefined || v === null || v === '') return null;\n  if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + v * DAY);\n  const m = String(v).trim().match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;\n}\nconst toNumber = (v) => typeof v === 'number' ? v : parseFloat(String(v).replace(/[^0-9.\\-]/g, '')) || 0;\n\nconst now = new Date();\nconst today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));\nconst sent = $input.all().length;\n\nlet overdueTotal = 0, overdueCount = 0;\nfor (const r of $('Get invoices').all()) {\n  const row = r.json;\n  const due = parseDate(row['Due date']);\n  if (String(row.Status).trim().toLowerCase() === 'unpaid' && due && due < today) {\n    overdueTotal += toNumber(row.Amount);\n    overdueCount++;\n  }\n}\n\nconst money = overdueTotal.toLocaleString('en-US', { style: 'currency', currency: 'USD' });\nreturn [{\n  json: {\n    summary: `🤖 ${sent} reminder${sent === 1 ? '' : 's'} sent today.\\n💸 ${money} still overdue across ${overdueCount} invoice${overdueCount === 1 ? '' : 's'}.`,\n  },\n}];\n"
+      },
+      "id": "bd853b31-0b57-4aec-9b52-71e68eeb47e0",
+      "name": "Build summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.summary }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ef249436-da6c-449d-b322-a3d34972f211",
+      "name": "Morning summary",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2060,
+        0
+      ],
+      "notes": "Put your own chat ID (message @userinfobot on Telegram to get it). Delete this node if you don't use Telegram."
+    }
+  ],
+  "connections": {
+    "Every weekday at 9am": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get invoices": {
+      "main": [
+        [
+          {
+            "node": "Only unpaid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only unpaid": {
+      "main": [
+        [
+          {
+            "node": "Compute tone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute tone": {
+      "main": [
+        [
+          {
+            "node": "Write reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write reminder": {
+      "main": [
+        [
+          {
+            "node": "Send reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reminder": {
+      "main": [
+        [
+          {
+            "node": "Log reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log reminder": {
+      "main": [
+        [
+          {
+            "node": "Build summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build summary": {
+      "main": [
+        [
+          {
+            "node": "Morning summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write reminder",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
