@@ -1,0 +1,74 @@
+{
+  "name": "Error alert — The Lazy Intern",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "When any workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "notes": "Set this workflow as the Error Workflow in the settings of every workflow you want to watch."
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_CHAT_ID",
+        "text": "={{ '🚨 A workflow just failed\\n\\nWorkflow: ' + $json.workflow.name + '\\nStep: ' + ($json.execution.lastNodeExecuted || 'unknown') + '\\nError: ' + ($json.execution.error ? $json.execution.error.message : 'no message') + '\\n\\nOpen it: ' + ($json.execution.url || 'n/a') }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Alert me on Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        260,
+        -100
+      ],
+      "notes": "Your chat ID: message @userinfobot on Telegram. Prefer email? Delete this node and enable the Gmail one."
+    },
+    {
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "={{ '🚨 Workflow failed: ' + $json.workflow.name }}",
+        "emailType": "text",
+        "message": "={{ 'Workflow: ' + $json.workflow.name + '\\nStep: ' + ($json.execution.lastNodeExecuted || 'unknown') + '\\nError: ' + ($json.execution.error ? $json.execution.error.message : 'no message') + '\\n\\nOpen it: ' + ($json.execution.url || 'n/a') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Or alert me by email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        260,
+        100
+      ],
+      "disabled": true,
+      "notes": "Disabled by default. Put your own email address, connect Gmail, then enable it."
+    }
+  ],
+  "connections": {
+    "When any workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Alert me on Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Or alert me by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
