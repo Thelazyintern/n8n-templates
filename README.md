@@ -18,6 +18,9 @@
 | 01 | [Invoice autopilot](workflows/01-invoice-autopilot) | Finds late invoices and sends reminders every morning, friendly then firmer | *coming soon* |
 | 02 | [Client onboarding](workflows/02-client-onboarding) | New client fills a form → folder, CRM row and welcome email, done | *coming soon* |
 | 03 | [Inbox triage](workflows/03-inbox-triage) | Sorts and labels your email with AI, drafts client replies, pings you only when urgent | *coming soon* |
+| 04 | [Error alert](workflows/04-error-alert) | Pings you the moment any workflow fails, with a link to fix it | 7 Automation Mistakes |
+| 05 | [My morning brief](workflows/05-morning-brief) | 3 news stories that matter to you, summarized by AI, on your phone at 8 a.m. | *coming soon* |
+| 06 | [My content machine](workflows/06-content-machine) | One article → 3 LinkedIn posts in your voice, approved from your phone | *coming soon* |
 
 New workflows land here with every video. Click **Watch → Custom → Releases** (top right) to get notified.
 
