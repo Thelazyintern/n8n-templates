@@ -1,0 +1,135 @@
+{
+  "name": "My morning brief — The Lazy Intern",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "name": "Every day at 8 a.m.",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "notes": "Check the time zone in the workflow settings, or the brief arrives at night."
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "options": {}
+      },
+      "name": "RSS Read",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        260,
+        0
+      ],
+      "notes": "Swap for the RSS feed of any site you like: your industry, your city, your favourite blog."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are my assistant. From these articles, pick the three most important ones for a freelancer. For each one, write one sentence in plain English, and add the link. No jargon, no markdown, plain text only.\n\n{{ $('RSS Read').all().slice(0, 20).map(i => '- ' + i.json.title + ' (' + i.json.link + ')').join('\\n') }}"
+      },
+      "name": "AI summary",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [
+        520,
+        0
+      ],
+      "executeOnce": true,
+      "notes": "Change 'for a freelancer' to whoever you are. It changes everything."
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        520,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_CHAT_ID",
+        "text": "={{ '☀️ Your morning brief\\n\\n' + $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Send to my phone",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        820,
+        0
+      ],
+      "notes": "Your chat ID: message @userinfobot on Telegram."
+    }
+  ],
+  "connections": {
+    "Every day at 8 a.m.": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "AI summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI summary": {
+      "main": [
+        [
+          {
+            "node": "Send to my phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI summary",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
