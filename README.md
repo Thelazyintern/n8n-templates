@@ -21,6 +21,7 @@
 | 04 | [Error alert](workflows/04-error-alert) | Pings you the moment any workflow fails, with a link to fix it | 7 Automation Mistakes |
 | 05 | [My morning brief](workflows/05-morning-brief) | 3 news stories that matter to you, summarized by AI, on your phone at 8 a.m. | *coming soon* |
 | 06 | [My content machine](workflows/06-content-machine) | One article → 3 LinkedIn posts in your voice, approved from your phone | *coming soon* |
+| 07 | [AI client assistant](workflows/07-client-assistant) | A chat page where an AI agent answers clients from your sheet and pings you when someone wants a call | *coming soon* |
 
 New workflows land here with every video. Click **Watch → Custom → Releases** (top right) to get notified.
 
